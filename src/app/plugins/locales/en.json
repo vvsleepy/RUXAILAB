@@ -3494,6 +3494,11 @@
       ]
     },
     "nasaTlxAnalytics": "NASA-TLX Analytics",
+    "sart": {
+      "task": "Task",
+      "taskFallback": "Task {number}",
+      "taskSelectorHint": "This study has SART questionnaires in more than one task. Each task is scored separately."
+    },
     "sentimentAnalytics": "Sentiment Analysis",
     "multimodalAnalytics": "Multimodal Analysis",
     "eyeTrackingAnalytics": "Eye Tracking Analytics",

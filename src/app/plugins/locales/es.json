@@ -3418,6 +3418,11 @@
       ]
     },
     "nasaTlxAnalytics": "Analíticas NASA-TLX",
+    "sart": {
+      "task": "Tarea",
+      "taskFallback": "Tarea {number}",
+      "taskSelectorHint": "Este estudio tiene cuestionarios SART en más de una tarea. Cada tarea se puntúa por separado."
+    },
     "sentimentAnalytics": "Análisis de sentimiento",
     "multimodalAnalytics": "Análisis multimodal",
     "eyeTrackingAnalytics": "Analíticas de Rastreo Ocular",

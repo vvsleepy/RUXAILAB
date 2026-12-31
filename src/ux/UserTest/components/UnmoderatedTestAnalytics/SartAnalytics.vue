@@ -9,6 +9,26 @@
         <p class="text-h6 text-grey-darken-1">
           Situation Awareness insights based on Situation Awareness Rating Technique
         </p>
+        <v-row v-if="showTaskSelector" class="mt-2" align="center">
+          <v-col cols="12" sm="6" md="4">
+            <v-select
+              :model-value="activeTaskIndex"
+              :items="taskOptions"
+              :label="t('analytics.sart.task')"
+              density="compact"
+              variant="outlined"
+              hide-details
+              prepend-inner-icon="mdi-format-list-checks"
+              data-testid="sart-task-selector"
+              @update:model-value="selectedTaskIndex = $event"
+            />
+          </v-col>
+          <v-col cols="12" sm="6" md="8">
+            <span class="text-body-2 text-grey-darken-1">
+              {{ t('analytics.sart.taskSelectorHint') }}
+            </span>
+          </v-col>
+        </v-row>
       </div>
 
       <!-- Overview Cards -->
@@ -530,9 +550,15 @@ class="dimension-detail pa-4"
 </template>
 
 <script setup>
-import { ref, computed, nextTick, watchEffect } from 'vue'
+import { ref, computed, nextTick, watch, watchEffect } from 'vue'
 import { getSARTData, sartDimensions, getSALevel, getSAColor, getDimensionColor } from '@/ux/UserTest/utils/sartData'
+import {
+  getSARTResponses,
+  getSARTTaskDefinitions,
+  resolveSARTTaskIndex,
+} from '@/ux/UserTest/utils/sartTaskData'
 import { useStore } from 'vuex'
+import { useI18n } from 'vue-i18n'
 import {
   Chart as ChartJS,
   RadialLinearScale,
@@ -555,6 +581,7 @@ ChartJS.register(
 )
 
 const store = useStore()
+const { t } = useI18n()
 
 const analytics = ref({
   averageSAScore: 0,
@@ -570,6 +597,7 @@ const analytics = ref({
 
 const detailsModal = ref(false)
 const selectedResponse = ref(null)
+const selectedTaskIndex = ref(null)
 const radarCanvas = ref(null)
 let radarChart = null
 
@@ -585,34 +613,32 @@ const tableHeaders = [
 
 const test = computed(() => store.getters.test?.testStructure || {})
 const testAnswerDocument = computed(() => store.getters.visibleUserAnswers || {});
+const sartTaskDefinitions = computed(() =>
+  getSARTTaskDefinitions(test.value.userTasks),
+)
+const activeTaskIndex = computed(() =>
+  resolveSARTTaskIndex(sartTaskDefinitions.value, selectedTaskIndex.value),
+)
+const showTaskSelector = computed(() => sartTaskDefinitions.value.length > 1)
+const taskOptions = computed(() =>
+  sartTaskDefinitions.value.map(({ task, index }) => ({
+    title:
+      task.taskName || t('analytics.sart.taskFallback', { number: index + 1 }),
+    value: index,
+  })),
+)
+const sartData = computed(() =>
+  getSARTResponses(
+    testAnswerDocument.value,
+    sartTaskDefinitions.value,
+    activeTaskIndex.value,
+  ),
+)
 
-// Get SART responses from test answers
-const sartData = computed(() => Object.values(testAnswerDocument.value || {}).flatMap((item, index) => {
-  return Object.values(item.tasks || {})
-    .filter(task => test.value?.userTasks?.[task.taskId]?.taskType === "sart")
-    .filter(task => task.sartAnswers && typeof task.sartAnswers === 'object')
-    .map((task) => {
-      // Calculate scores for each response
-      const answers = task.sartAnswers || {}
-      const demand = (answers.instability || 0) + (answers.complexity || 0) + (answers.variability || 0)
-      const supply = (answers.arousal || 0) + (answers.concentration || 0) +
-        (answers.division || 0) + (answers.spareCapacity || 0)
-      const understanding = (answers.informationQuantity || 0) +
-        (answers.informationQuality || 0) +
-        (answers.familiarity || 0)
-      const saScore = understanding - demand + supply
-
-      return {
-        ...task,
-        name: item.fullName || `Participant ${index + 1}`,
-        sartAnswers: answers,
-        demand,
-        supply,
-        understanding,
-        saScore
-      }
-    })
-}))
+watch(activeTaskIndex, () => {
+  detailsModal.value = false
+  selectedResponse.value = null
+})
 
 // Filter dimensions by category
 const demandDimensions = computed(() => {
